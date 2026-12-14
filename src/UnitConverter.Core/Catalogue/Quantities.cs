@@ -1,0 +1,8 @@
+using UnitConverter.Core.Domain;
+
+namespace UnitConverter.Core.Catalogue;
+
+public static class Quantities
+{
+    public static readonly Quantity Length = new("Length", "l", Dimension.Length);
+}

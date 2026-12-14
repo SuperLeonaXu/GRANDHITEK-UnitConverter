@@ -1,0 +1,102 @@
+using System.Globalization;
+using UnitConverter.Cli;
+
+namespace UnitConverter.Tests;
+
+public class CliAppTests
+{
+    private static readonly string Welcome =
+        "Welcome to Unit Converter! Enter <value> <from> <to>, list, or help." + Environment.NewLine +
+        "To finish, type exit or quit, or send EOF." + Environment.NewLine;
+
+    [Theory]
+    [InlineData("10 m ft", "10 m = 32.8084 ft")]
+    [InlineData("1 ft m", "1 ft = 0.3048 m")]
+    [InlineData("1 m m", "1 m = 1 m")]
+    [InlineData("1.5 ft m", "1.5 ft = 0.4572 m")]
+    public void ConvertsUsingInvariantFormatting(string command, string expected)
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            var (code, output, error) = Run(command);
+            Assert.Equal(0, code);
+            Assert.Equal(expected + Environment.NewLine, output);
+            Assert.Empty(error);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [Theory]
+    [InlineData("10 m unknown", 2, "unknown")]
+    [InlineData("abc m ft", 1, "number")]
+    [InlineData("NaN m ft", 1, "finite")]
+    [InlineData("Infinity m ft", 1, "finite")]
+    [InlineData("1,5 m ft", 1, "number")]
+    [InlineData("1 m", 1, "Usage")]
+    public void WritesFailuresOnlyToError(string command, int expectedCode, string message)
+    {
+        var (code, output, error) = Run(command);
+        Assert.Equal(expectedCode, code);
+        Assert.Empty(output);
+        Assert.Contains(message, error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void InteractiveSessionWelcomesBeforeReadingInput()
+    {
+        var (code, output, error) = RunInteractive("");
+        Assert.Equal(0, code);
+        Assert.Equal(Welcome, output);
+        Assert.Empty(error);
+    }
+
+    [Fact]
+    public void InteractiveCommandsMatchOneShotOutputAndRecoverUntilEof()
+    {
+        string[] commands = ["help", "list", "", "abc m ft", "10 m unknown", "interactive",
+            "exit now", "quit later", "10 m ft"];
+        var expected = commands.Select(Run).ToArray();
+        Assert.Contains("<value>", expected[0].Output);
+        Assert.Contains("metre (m)", expected[1].Output);
+        Assert.Contains("foot (ft)", expected[1].Output);
+
+        var (code, output, error) = RunInteractive(string.Join('\n', commands));
+
+        Assert.Equal(0, code);
+        Assert.Equal(Welcome + string.Concat(expected.Select(result => result.Output)), output);
+        Assert.Equal(string.Concat(expected.Select(result => result.Error)), error);
+    }
+
+    [Theory]
+    [InlineData("exit")]
+    [InlineData("quit")]
+    public void OnlyStandaloneStopCommandsEndTheSession(string stop)
+    {
+        var (code, output, error) = RunInteractive($"  1\tft  m \n {stop} \n10 m ft\n");
+        Assert.Equal(0, code);
+        Assert.Equal(Welcome + "1 ft = 0.3048 m" + Environment.NewLine, output);
+        Assert.Empty(error);
+    }
+
+    private static (int Code, string Output, string Error) RunInteractive(string lines)
+    {
+        using var input = new StringReader(lines);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        int code = Program.CreateApp(output, error).RunInteractive(input);
+        return (code, output.ToString(), error.ToString());
+    }
+
+    private static (int Code, string Output, string Error) Run(string command)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        int code = Program.CreateApp(output, error).Run(command.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return (code, output.ToString(), error.ToString());
+    }
+}

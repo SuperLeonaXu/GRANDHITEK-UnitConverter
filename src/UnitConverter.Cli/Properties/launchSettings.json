@@ -1,0 +1,16 @@
+{
+  "profiles": {
+    "Interactive": {
+      "commandName": "Project",
+      "commandLineArgs": "interactive"
+    },
+    "One-shot 10 m ft": {
+      "commandName": "Project",
+      "commandLineArgs": "10 m ft"
+    },
+    "List units": {
+      "commandName": "Project",
+      "commandLineArgs": "list"
+    }
+  }
+}
