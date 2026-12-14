@@ -2,5 +2,5 @@ namespace UnitConverter.Core.Catalogue;
 
 public static class DefaultCatalogue
 {
-    public static IReadOnlyList<IUnitProvider> Providers { get; } = [new LengthUnits()];
+    public static IReadOnlyList<IUnitProvider> Providers { get; } = [new LengthUnits(), new MassUnits()];
 }

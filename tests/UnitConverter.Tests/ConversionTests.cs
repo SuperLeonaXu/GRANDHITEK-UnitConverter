@@ -18,7 +18,9 @@ public class ConversionTests
     [InlineData(1, "in", "m", 0.0254)]
     [InlineData(1, "cm", "m", 0.01)]
     [InlineData(1, "mm", "m", 0.001)]
-    public void ConvertsKnownLengthsAtFullPrecision(double value, string from, string to, double expected)
+    [InlineData(1, "lb", "kg", 0.45359237)]
+    [InlineData(1, "kg", "g", 1000)]
+    public void ConvertsKnownValuesAtFullPrecision(double value, string from, string to, double expected)
     {
         var service = new ConversionService(registry, converter);
         AssertClose(expected, service.Convert(value, from, to).ConvertedValue);
@@ -39,6 +41,36 @@ public class ConversionTests
     }
 
     [Theory]
+    [InlineData("kg")]
+    [InlineData("g")]
+    [InlineData("lb")]
+    public void ResolvesExpectedMassSymbols(string symbol)
+    {
+        var unit = registry.GetBySymbol(symbol);
+        Assert.Equal(symbol, unit.Symbol);
+        Assert.Same(Quantities.Mass, unit.Quantity);
+        Assert.Equal(new Dimension(MassExponent: 1), unit.Quantity.Dimension);
+    }
+
+    [Fact]
+    public void RejectsDistinctQuantitiesEvenWithIdenticalNamesAndDimensions()
+    {
+        var otherLength = new Quantity("Length", "l", Dimension.Length);
+        var otherUnit = new Unit("other metre", "other", otherLength, new LinearConversion(1));
+
+        Assert.Throws<IncompatibleUnitsException>(() => converter.Convert(1, LengthUnits.Metre, otherUnit));
+    }
+
+    [Fact]
+    public void IncompatibleConversionNamesBothUnitsAndQuantities()
+    {
+        var service = new ConversionService(registry, converter);
+        var error = Assert.Throws<IncompatibleUnitsException>(() => service.Convert(10, "m", "kg"));
+        Assert.Contains("metre (m, Length)", error.Message);
+        Assert.Contains("kilogram (kg, Mass)", error.Message);
+    }
+
+    [Theory]
     [InlineData("M")]
     [InlineData("Mm")]
     public void RejectsUnregisteredSymbols(string symbol)
@@ -46,7 +78,7 @@ public class ConversionTests
         Assert.Throws<UnknownUnitException>(() => registry.GetBySymbol(symbol));
     }
 
-    public static TheoryData<string, string> LengthPairs()
+    public static TheoryData<string, string> CompatiblePairs()
     {
         var pairs = new TheoryData<string, string>();
         var units = DefaultCatalogue.Providers.SelectMany(provider => provider.Units).ToArray();
@@ -57,7 +89,7 @@ public class ConversionTests
     }
 
     [Theory]
-    [MemberData(nameof(LengthPairs))]
+    [MemberData(nameof(CompatiblePairs))]
     public void RegisteredUnitsRoundTrip(string source, string target)
     {
         var from = registry.GetBySymbol(source);

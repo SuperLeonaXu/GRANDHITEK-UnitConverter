@@ -10,4 +10,5 @@ public readonly record struct Dimension(
     int LuminousIntensityExponent = 0)
 {
     public static readonly Dimension Length = new(LengthExponent: 1);
+    public static readonly Dimension Mass = new(MassExponent: 1);
 }

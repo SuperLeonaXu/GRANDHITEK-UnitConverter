@@ -1,8 +1,13 @@
 # Unit Converter
 
-Convert between metres (`m`), centimetres (`cm`), millimetres (`mm`),
-inches (`in`) and feet (`ft`) with the .NET 10 SDK.
+Convert units of the same quantity with the .NET 10 SDK:
+
+- **Length:** metres (`m`), centimetres (`cm`), millimetres (`mm`), inches (`in`) and feet (`ft`).
+- **Mass:** kilograms (`kg`), grams (`g`) and pounds (`lb`).
+
 Use a decimal point for fractional values. Unit symbols are case-sensitive.
+For example, `1 lb kg` prints `1 lb = 0.453592 kg`. Mixing length and mass
+(`10 m kg`) writes an error to stderr and returns exit code 2 in one-shot mode.
 
 From the solution root:
 

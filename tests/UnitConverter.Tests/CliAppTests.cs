@@ -12,6 +12,7 @@ public class CliAppTests
     [Theory]
     [InlineData("10 m ft", "10 m = 32.8084 ft")]
     [InlineData("10 m in", "10 m = 393.701 in")]
+    [InlineData("1 lb kg", "1 lb = 0.453592 kg")]
     [InlineData("1 ft m", "1 ft = 0.3048 m")]
     [InlineData("1 m m", "1 m = 1 m")]
     [InlineData("1.5 ft m", "1.5 ft = 0.4572 m")]
@@ -34,6 +35,7 @@ public class CliAppTests
 
     [Theory]
     [InlineData("10 m unknown", 2, "unknown")]
+    [InlineData("10 m kg", 2, "Cannot convert metre (m, Length) to kilogram (kg, Mass).")]
     [InlineData("abc m ft", 1, "number")]
     [InlineData("NaN m ft", 1, "finite")]
     [InlineData("Infinity m ft", 1, "finite")]
@@ -60,7 +62,7 @@ public class CliAppTests
     public void InteractiveCommandsMatchOneShotOutputAndRecoverUntilEof()
     {
         string[] commands = ["help", "list", "", "abc m ft", "10 m unknown", "interactive",
-            "exit now", "quit later", "10 m ft"];
+            "exit now", "quit later", "10 m kg", "1 lb kg", "10 m ft"];
         var expected = commands.Select(Run).ToArray();
         Assert.Contains("<value>", expected[0].Output);
         Assert.Contains("metre (m)", expected[1].Output);
