@@ -1,6 +1,7 @@
 # Unit Converter
 
-Convert between metres (`m`) and feet (`ft`) with the .NET 10 SDK.
+Convert between metres (`m`), centimetres (`cm`), millimetres (`mm`),
+inches (`in`) and feet (`ft`) with the .NET 10 SDK.
 Use a decimal point for fractional values. Unit symbols are case-sensitive.
 
 From the solution root:

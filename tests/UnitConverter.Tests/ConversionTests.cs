@@ -11,15 +11,24 @@ public class ConversionTests
     private readonly UnitRegistry registry = new(DefaultCatalogue.Providers);
     private readonly IUnitConverter converter = new Core.Conversion.UnitConverter();
 
-    [Fact]
-    public void MetresToFeetRetainsFullPrecision()
+    [Theory]
+    [InlineData(10, "m", "ft", 10.0 / (12 * 0.0254))]
+    [InlineData(10, "m", "in", 10.0 / 0.0254)]
+    [InlineData(1, "ft", "in", 12)]
+    [InlineData(1, "in", "m", 0.0254)]
+    [InlineData(1, "cm", "m", 0.01)]
+    [InlineData(1, "mm", "m", 0.001)]
+    public void ConvertsKnownLengthsAtFullPrecision(double value, string from, string to, double expected)
     {
         var service = new ConversionService(registry, converter);
-        AssertClose(10.0 / (12 * 0.0254), service.Convert(10, "m", "ft").ConvertedValue);
+        AssertClose(expected, service.Convert(value, from, to).ConvertedValue);
     }
 
     [Theory]
     [InlineData("m")]
+    [InlineData("cm")]
+    [InlineData("mm")]
+    [InlineData("in")]
     [InlineData("ft")]
     public void ResolvesExpectedLengthSymbols(string symbol)
     {
@@ -31,7 +40,7 @@ public class ConversionTests
 
     [Theory]
     [InlineData("M")]
-    [InlineData("in")]
+    [InlineData("Mm")]
     public void RejectsUnregisteredSymbols(string symbol)
     {
         Assert.Throws<UnknownUnitException>(() => registry.GetBySymbol(symbol));
