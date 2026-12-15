@@ -29,6 +29,11 @@ public class ConversionTests
     [InlineData(10, "°C", "°F", 50)]
     [InlineData(0, "K", "°C", -273.15)]
     [InlineData(-1, "K", "°C", -274.15)]
+    [InlineData(1, "bar", "Pa", 100000)]
+    [InlineData(1, "mbar", "Pa", 100)]
+    [InlineData(1, "atm", "Pa", 101325)]
+    [InlineData(760, "Torr", "atm", 1)]
+    [InlineData(1, "psi", "Pa", 6894.757293168361)]
     public void ConvertsKnownValuesAtFullPrecision(double value, string from, string to, double expected)
     {
         var service = new ConversionService(registry, converter);
@@ -71,6 +76,38 @@ public class ConversionTests
         Assert.Equal(symbol, unit.Symbol);
         Assert.Same(Quantities.Temperature, unit.Quantity);
         Assert.Equal(new Dimension(TemperatureExponent: 1), unit.Quantity.Dimension);
+    }
+
+    [Theory]
+    [InlineData("Pa")]
+    [InlineData("bar")]
+    [InlineData("mbar")]
+    [InlineData("atm")]
+    [InlineData("Torr")]
+    [InlineData("psi")]
+    public void ResolvesExpectedPressureSymbols(string symbol)
+    {
+        var unit = registry.GetBySymbol(symbol);
+        Assert.Equal(symbol, unit.Symbol);
+        Assert.Same(Quantities.Pressure, unit.Quantity);
+    }
+
+    [Fact]
+    public void PressureHasMassPerLengthPerTimeSquaredDimension()
+    {
+        Assert.Equal(new Dimension(LengthExponent: -1, MassExponent: 1, TimeExponent: -2),
+            Quantities.Pressure.Dimension);
+    }
+
+    [Fact]
+    public void DimensionArithmeticCombinesAllSevenExponents()
+    {
+        var left = new Dimension(1, 2, 3, 4, 5, 6, 7);
+        var right = new Dimension(2, -3, 4, -5, 6, -7, 8);
+
+        Assert.Equal(new Dimension(3, -1, 7, -1, 11, -1, 15), left.Multiply(right));
+        Assert.Equal(new Dimension(-1, 5, -1, 9, -1, 13, -1), left.Divide(right));
+        Assert.Equal(new Dimension(-4, 6, -8, 10, -12, 14, -16), right.Pow(-2));
     }
 
     [Fact]

@@ -5,6 +5,8 @@ Convert units of the same quantity with the .NET 10 SDK:
 - **Length:** metres (`m`), centimetres (`cm`), millimetres (`mm`), inches (`in`) and feet (`ft`).
 - **Mass:** kilograms (`kg`), grams (`g`) and pounds (`lb`).
 - **Temperature:** kelvins (`K`), degrees Celsius (`°C`) and degrees Fahrenheit (`°F`).
+- **Pressure:** pascals (`Pa`), bars (`bar`), millibars (`mbar`), standard atmospheres (`atm`),
+  torr (`Torr`) and pounds-force per square inch (`psi`).
 
 Use a decimal point for fractional values. Unit symbols are case-sensitive.
 For example, `1 lb kg` prints `1 lb = 0.453592 kg`. Mixing length and mass
@@ -12,6 +14,8 @@ For example, `1 lb kg` prints `1 lb = 0.453592 kg`. Mixing length and mass
 
 Include the degree symbol for Celsius and Fahrenheit: `0 °C °F` prints `0 °C = 32 °F`.
 The converter does not reject temperatures below absolute zero.
+
+For pressure, `760 Torr atm` prints `760 Torr = 1 atm`. The symbol `Torr` starts with a capital `T`.
 
 From the solution root:
 
