@@ -4,10 +4,14 @@ Convert units of the same quantity with the .NET 10 SDK:
 
 - **Length:** metres (`m`), centimetres (`cm`), millimetres (`mm`), inches (`in`) and feet (`ft`).
 - **Mass:** kilograms (`kg`), grams (`g`) and pounds (`lb`).
+- **Temperature:** kelvins (`K`), degrees Celsius (`°C`) and degrees Fahrenheit (`°F`).
 
 Use a decimal point for fractional values. Unit symbols are case-sensitive.
 For example, `1 lb kg` prints `1 lb = 0.453592 kg`. Mixing length and mass
 (`10 m kg`) writes an error to stderr and returns exit code 2 in one-shot mode.
+
+Include the degree symbol for Celsius and Fahrenheit: `0 °C °F` prints `0 °C = 32 °F`.
+The converter does not reject temperatures below absolute zero.
 
 From the solution root:
 

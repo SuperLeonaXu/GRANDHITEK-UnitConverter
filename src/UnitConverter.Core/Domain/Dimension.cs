@@ -11,4 +11,5 @@ public readonly record struct Dimension(
 {
     public static readonly Dimension Length = new(LengthExponent: 1);
     public static readonly Dimension Mass = new(MassExponent: 1);
+    public static readonly Dimension Temperature = new(TemperatureExponent: 1);
 }

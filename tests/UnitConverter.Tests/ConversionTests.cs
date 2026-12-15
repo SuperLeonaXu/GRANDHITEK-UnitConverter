@@ -20,6 +20,15 @@ public class ConversionTests
     [InlineData(1, "mm", "m", 0.001)]
     [InlineData(1, "lb", "kg", 0.45359237)]
     [InlineData(1, "kg", "g", 1000)]
+    [InlineData(0, "°C", "K", 273.15)]
+    [InlineData(0, "°C", "°F", 32)]
+    [InlineData(32, "°F", "°C", 0)]
+    [InlineData(100, "°C", "°F", 212)]
+    [InlineData(212, "°F", "K", 373.15)]
+    [InlineData(-40, "°C", "°F", -40)]
+    [InlineData(10, "°C", "°F", 50)]
+    [InlineData(0, "K", "°C", -273.15)]
+    [InlineData(-1, "K", "°C", -274.15)]
     public void ConvertsKnownValuesAtFullPrecision(double value, string from, string to, double expected)
     {
         var service = new ConversionService(registry, converter);
@@ -50,6 +59,18 @@ public class ConversionTests
         Assert.Equal(symbol, unit.Symbol);
         Assert.Same(Quantities.Mass, unit.Quantity);
         Assert.Equal(new Dimension(MassExponent: 1), unit.Quantity.Dimension);
+    }
+
+    [Theory]
+    [InlineData("K")]
+    [InlineData("°C")]
+    [InlineData("°F")]
+    public void ResolvesExpectedTemperatureSymbols(string symbol)
+    {
+        var unit = registry.GetBySymbol(symbol);
+        Assert.Equal(symbol, unit.Symbol);
+        Assert.Same(Quantities.Temperature, unit.Quantity);
+        Assert.Equal(new Dimension(TemperatureExponent: 1), unit.Quantity.Dimension);
     }
 
     [Fact]
@@ -94,8 +115,11 @@ public class ConversionTests
     {
         var from = registry.GetBySymbol(source);
         var to = registry.GetBySymbol(target);
-        double converted = converter.Convert(10, from, to);
-        AssertClose(10, converter.Convert(converted, to, from));
+        foreach (double value in new[] { 0.0, 10.0 })
+        {
+            double converted = converter.Convert(value, from, to);
+            AssertClose(value, converter.Convert(converted, to, from));
+        }
     }
 
     [Theory]
@@ -105,6 +129,17 @@ public class ConversionTests
     public void RejectsInvalidLinearFactors(double factor)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new LinearConversion(factor));
+    }
+
+    [Theory]
+    [InlineData(0, 1, "factor")]
+    [InlineData(double.NaN, 1, "factor")]
+    [InlineData(double.PositiveInfinity, 1, "factor")]
+    [InlineData(1, double.NaN, "offset")]
+    [InlineData(1, double.NegativeInfinity, "offset")]
+    public void RejectsInvalidAffineParameters(double factor, double offset, string parameter)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(parameter, () => new AffineConversion(factor, offset));
     }
 
     [Fact]
