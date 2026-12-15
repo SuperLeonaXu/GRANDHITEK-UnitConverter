@@ -13,6 +13,14 @@ public sealed class UnitConverter : IUnitConverter
         if (from.Quantity != to.Quantity)
             throw new IncompatibleUnitsException(from, to);
 
-        return to.Conversion.FromBase(from.Conversion.ToBase(value));
+        double baseValue = from.Conversion.ToBase(value);
+        if (!double.IsFinite(baseValue))
+            throw new OverflowException($"Cannot convert {from.Symbol} to {to.Symbol}: base value out of range.");
+
+        double result = to.Conversion.FromBase(baseValue);
+        if (!double.IsFinite(result))
+            throw new OverflowException($"Cannot convert {from.Symbol} to {to.Symbol}: result out of range.");
+
+        return result;
     }
 }

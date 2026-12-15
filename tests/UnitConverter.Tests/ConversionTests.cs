@@ -139,10 +139,14 @@ public class ConversionTests
     public static TheoryData<string, string> CompatiblePairs()
     {
         var pairs = new TheoryData<string, string>();
-        var units = DefaultCatalogue.Providers.SelectMany(provider => provider.Units).ToArray();
-        foreach (var from in units)
-        foreach (var to in units.Where(unit => unit.Quantity == from.Quantity))
-            pairs.Add(from.Symbol, to.Symbol);
+        var registry = new UnitRegistry(DefaultCatalogue.Providers);
+        foreach (var quantity in registry.Quantities)
+        {
+            var units = registry.GetUnits(quantity);
+            foreach (var from in units)
+            foreach (var to in units)
+                pairs.Add(from.Symbol, to.Symbol);
+        }
         return pairs;
     }
 
@@ -177,6 +181,25 @@ public class ConversionTests
     public void RejectsInvalidAffineParameters(double factor, double offset, string parameter)
     {
         Assert.Throws<ArgumentOutOfRangeException>(parameter, () => new AffineConversion(factor, offset));
+    }
+
+    [Fact]
+    public void RejectsDuplicateSymbolsAtRegistration()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            new UnitRegistry([new LengthUnits(), new LengthUnits()]));
+        Assert.Contains("'m'", error.Message);
+    }
+
+    [Theory]
+    [InlineData("bar", "Pa", "base value")]
+    [InlineData("m", "mm", "result")]
+    public void OverflowIdentifiesBothSymbolsAndStage(string source, string target, string stage)
+    {
+        var from = registry.GetBySymbol(source);
+        var to = registry.GetBySymbol(target);
+        var error = Assert.Throws<OverflowException>(() => converter.Convert(double.MaxValue, from, to));
+        Assert.Contains($"{source} to {target}: {stage} out of range", error.Message);
     }
 
     [Fact]

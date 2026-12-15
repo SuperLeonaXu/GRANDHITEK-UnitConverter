@@ -42,6 +42,8 @@ public class CliAppTests
     [Theory]
     [InlineData("10 m unknown", 2, "unknown")]
     [InlineData("10 m kg", 2, "Cannot convert metre (m, Length) to kilogram (kg, Mass).")]
+    [InlineData("1.7976931348623157E+308 bar Pa", 2, "Cannot convert bar to Pa: base value out of range.")]
+    [InlineData("1.7976931348623157E+308 m mm", 2, "Cannot convert m to mm: result out of range.")]
     [InlineData("abc m ft", 1, "number")]
     [InlineData("NaN m ft", 1, "finite")]
     [InlineData("Infinity m ft", 1, "finite")]
@@ -53,6 +55,29 @@ public class CliAppTests
         Assert.Equal(expectedCode, code);
         Assert.Empty(output);
         Assert.Contains(message, error, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ListGroupsUnitNamesAndSymbolsByQuantity()
+    {
+        var (code, output, error) = Run("list");
+        Assert.Equal(0, code);
+        Assert.Empty(error);
+
+        var groups = output.Split(Environment.NewLine + Environment.NewLine)
+            .ToDictionary(group => group.Split(':')[0], group => group.Split(Environment.NewLine));
+        AssertGroup("Length", "metre (m)", "centimetre (cm)", "millimetre (mm)", "inch (in)", "foot (ft)");
+        AssertGroup("Mass", "kilogram (kg)", "gram (g)", "pound (lb)");
+        AssertGroup("Temperature", "kelvin (K)", "degree Celsius (°C)", "degree Fahrenheit (°F)");
+        AssertGroup("Pressure", "pascal (Pa)", "bar (bar)", "millibar (mbar)", "standard atmosphere (atm)",
+            "torr (Torr)", "pound-force per square inch (psi)");
+
+        void AssertGroup(string quantity, params string[] units)
+        {
+            Assert.True(groups.TryGetValue(quantity, out var lines), $"Missing group: {quantity}");
+            foreach (var unit in units)
+                Assert.Contains($"  {unit}", lines);
+        }
     }
 
     [Fact]
@@ -68,7 +93,8 @@ public class CliAppTests
     public void InteractiveCommandsMatchOneShotOutputAndRecoverUntilEof()
     {
         string[] commands = ["help", "list", "", "abc m ft", "10 m unknown", "interactive",
-            "exit now", "quit later", "10 m kg", "1 lb kg", "10 m ft"];
+            "exit now", "quit later", "10 m kg", "1 lb kg", "1.7976931348623157E+308 bar Pa",
+            "1.7976931348623157E+308 m mm", "10 m ft"];
         var expected = commands.Select(Run).ToArray();
         Assert.Contains("<value>", expected[0].Output);
         Assert.Contains("metre (m)", expected[1].Output);

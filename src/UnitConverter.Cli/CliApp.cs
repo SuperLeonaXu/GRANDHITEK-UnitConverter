@@ -1,11 +1,11 @@
 using System.Globalization;
 using UnitConverter.Core.Conversion;
-using UnitConverter.Core.Domain;
 using UnitConverter.Core.Errors;
+using UnitConverter.Core.Registry;
 
 namespace UnitConverter.Cli;
 
-public sealed class CliApp(ConversionService service, IEnumerable<Unit> units, TextWriter output, TextWriter error)
+public sealed class CliApp(ConversionService service, IUnitRegistry registry, TextWriter output, TextWriter error)
 {
     private const string Usage = "Usage: unitconverter <value> <from> <to>";
 
@@ -42,8 +42,16 @@ public sealed class CliApp(ConversionService service, IEnumerable<Unit> units, T
 
         if (args is ["list"])
         {
-            foreach (var unit in units)
-                output.WriteLine($"{unit.Name} ({unit.Symbol})");
+            for (int i = 0; i < registry.Quantities.Count; i++)
+            {
+                if (i > 0)
+                    output.WriteLine();
+
+                var quantity = registry.Quantities[i];
+                output.WriteLine($"{quantity.Name}:");
+                foreach (var unit in registry.GetUnits(quantity))
+                    output.WriteLine($"  {unit.Name} ({unit.Symbol})");
+            }
             return 0;
         }
 
@@ -60,16 +68,18 @@ public sealed class CliApp(ConversionService service, IEnumerable<Unit> units, T
             return 1;
         }
 
+        ConversionResult result;
         try
         {
-            var result = service.Convert(value, args[1], args[2]);
-            output.WriteLine(ResultFormatter.Format(result));
-            return 0;
+            result = service.Convert(value, args[1], args[2]);
         }
-        catch (UnitConversionException exception)
+        catch (Exception exception) when (exception is UnitConversionException or OverflowException)
         {
             error.WriteLine(exception.Message);
             return 2;
         }
+
+        output.WriteLine(ResultFormatter.Format(result));
+        return 0;
     }
 }

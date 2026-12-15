@@ -28,7 +28,12 @@ dotnet run --project src\UnitConverter.Cli -- 10 m ft
 Output: `10 m = 32.8084 ft`
 
 For an interactive demo, run `dotnet run --project src\UnitConverter.Cli -- interactive`.
-Enter one conversion per line, such as `1 ft m`. `list` shows available units and
+Enter one conversion per line, such as `1 ft m`. `list` groups unit names and symbols by quantity, and
 `help` shows usage. Both commands also work in one-shot mode. Invalid lines report
 an error without ending the session. Type `exit` or `quit`, or send EOF
 (Ctrl+Z then Enter on Windows, Ctrl+D on Linux/macOS).
+
+If a finite input overflows during conversion, the error identifies both units
+and whether the base value or final result was out of range. One-shot mode
+writes the error to stderr and exits with code 2. Interactive mode reports the
+same error and accepts the next command.

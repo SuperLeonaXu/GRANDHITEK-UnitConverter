@@ -16,9 +16,8 @@ public static class Program
 
     public static CliApp CreateApp(TextWriter output, TextWriter error)
     {
-        var providers = DefaultCatalogue.Providers;
-        var registry = new UnitRegistry(providers);
+        var registry = new UnitRegistry(DefaultCatalogue.Providers);
         var service = new ConversionService(registry, new Core.Conversion.UnitConverter());
-        return new CliApp(service, providers.SelectMany(provider => provider.Units), output, error);
+        return new CliApp(service, registry, output, error);
     }
 }
